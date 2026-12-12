@@ -4,6 +4,7 @@ import {type DailyLog, type SavedDailyLog} from "./types";
 import {DailyLogForm} from "./components/DailyLogForm";
 import {LogHistory} from "./components/LogHistory";
 import { WellbeingProfile } from "./components/WellbeingProfile";
+import Header from "./components/Header";
 
 const emptyDailyLog: DailyLog = {
   studyHours: "",
@@ -121,6 +122,8 @@ export default function App() {
 
   return (
     <main>
+      <Header />
+
       <h1>My Life Index</h1>
       <p>Log your day and earn XP for positive habits.</p>
 
