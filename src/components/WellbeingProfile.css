@@ -38,7 +38,7 @@
   font-weight: 650;
 }
 
-.wellbeing-profile h2 {
+.wellbeing-profile h1 {
   margin: 0.85rem 0 0.55rem;
   color: var(--profile-text);
   font-size: clamp(2rem, 4.6vw, 3.4rem);
