@@ -1,6 +1,10 @@
 import { cn } from "cn"
 
+import {useState} from "react";
 import { Button } from "@/components/ui/button"
+import { SignupForm } from "@/components/SignUpForm"
+import Dialog from "@mui/material/Dialog";
+
 import {
   Card,
   CardContent,
@@ -20,6 +24,7 @@ export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const [signUpOpen, setSignUpClose] = useState(false);
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
@@ -55,11 +60,18 @@ export function LoginForm({
               </Field>
               <Field>
                 <Button type="submit">Login</Button>
-                <Button variant="outline" type="button">
-                  Login with Google
-                </Button>
                 <FieldDescription className="text-center">
-                  Don&apos;t have an account? <a href="#">Sign up</a>
+                  Don&apos;t have an account? <a href="#" onClick={() => setSignUpClose(true)}>
+                    Sign up
+                  </a>
+                  <Dialog
+                    open={signUpOpen}
+                    onClose={() => setSignUpClose(false)}
+                    maxWidth="xs"
+                    fullWidth
+                  >
+                    <SignupForm onSignIn={() => setSignUpClose(false)} />
+                  </Dialog>
                 </FieldDescription>
               </Field>
             </FieldGroup>
