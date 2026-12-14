@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { getWellbeingScores } from "../lib/wellbeingScores";
 import "./WellbeingProfile.css";
 
@@ -26,7 +27,7 @@ export function WellbeingProfile() {
     <section className="wellbeing-profile" aria-labelledby="wellbeing-profile-title">
       <div className="wellbeing-profile__summary">
         <p className="wellbeing-profile__example">Example check-in</p>
-        <h2 id="wellbeing-profile-title">Well-being profile</h2>
+        <h1 id="wellbeing-profile-title">Well-being profile</h1>
         <p>Six domains of human flourishing</p>
 
         <div className="wellbeing-profile__average">
@@ -38,6 +39,9 @@ export function WellbeingProfile() {
             <span style={{ width: average / maxScore * 100 + "%" }} />
           </div>
         </div>
+        <a className="activity-action" href="#/daily-logs">
+          <Plus size={19} aria-hidden="true" /> Add daily activity
+        </a>
       </div>
 
       <figure className="wellbeing-profile__chart" aria-label="Six domain scores out of 10">

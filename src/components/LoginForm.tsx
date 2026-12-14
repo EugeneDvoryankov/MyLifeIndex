@@ -1,10 +1,8 @@
+import { useState, type SubmitEvent } from "react"
 import { cn } from "cn"
-
-import {useState} from "react";
+import { supabase } from "@/lib/supabase"
 import { Button } from "@/components/ui/button"
 import { SignupForm } from "@/components/SignUpForm"
-import Dialog from "@mui/material/Dialog";
-
 import {
   Card,
   CardContent,
@@ -15,6 +13,7 @@ import {
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field"
@@ -24,7 +23,36 @@ export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const [signUpOpen, setSignUpClose] = useState(false);
+  const [signUpOpen, setSignUpOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState("")
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+
+    const values = new FormData(event.currentTarget)
+    setPending(true)
+    setError("")
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: String(values.get("email") ?? "").trim(),
+        password: String(values.get("password") ?? ""),
+      })
+      if (error) setError(error.status === 429 ? "Please wait before trying again."
+        : "Could not sign in. Check your email, password and email confirmation.")
+    } catch {
+      setError("Could not sign in. Check your connection and try again.")
+    } finally {
+      setPending(false)
+    }
+  }
+
+  // Keep a single form in the dialog so registration cannot also submit login.
+  if (signUpOpen) {
+    return <SignupForm onSignIn={() => setSignUpOpen(false)} />
+  }
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
@@ -35,43 +63,45 @@ export function LoginForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form>
+          <form method="post" onSubmit={handleSubmit} aria-busy={pending}>
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="email">Email</FieldLabel>
                 <Input
                   id="email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="m@example.com"
                   required
+                  disabled={pending}
                 />
               </Field>
               <Field>
-                <div className="flex items-center">
-                  <FieldLabel htmlFor="password">Password</FieldLabel>
-                  <a
-                    href="#"
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </a>
-                </div>
-                <Input id="password" type="password" required />
+                <FieldLabel htmlFor="password">Password</FieldLabel>
+                <Input
+                  id="password" name="password" type="password"
+                  autoComplete="current-password" required disabled={pending}
+                />
               </Field>
               <Field>
-                <Button type="submit">Login</Button>
+                <FieldError>{error}</FieldError>
+                <Button type="submit" disabled={pending}>
+                  {pending ? "Signing in..." : "Login"}
+                </Button>
                 <FieldDescription className="text-center">
-                  Don&apos;t have an account? <a href="#" onClick={() => setSignUpClose(true)}>
-                    Sign up
-                  </a>
-                  <Dialog
-                    open={signUpOpen}
-                    onClose={() => setSignUpClose(false)}
-                    maxWidth="xs"
-                    fullWidth
+                  Don&apos;t have an account?{" "}
+                  <button
+                    type="button"
+                    className="cursor-pointer underline underline-offset-4 hover:text-primary"
+                    disabled={pending}
+                    onClick={() => {
+                      setError("")
+                      setSignUpOpen(true)
+                    }}
                   >
-                    <SignupForm onSignIn={() => setSignUpClose(false)} />
-                  </Dialog>
+                    Sign up
+                  </button>
                 </FieldDescription>
               </Field>
             </FieldGroup>

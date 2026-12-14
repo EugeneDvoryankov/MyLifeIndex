@@ -1,160 +1,56 @@
-import {useEffect, useState, useRef, type ChangeEvent, type SubmitEvent} from 'react';
-import { supabase } from "./lib/supabase";
-import {type DailyLog, type SavedDailyLog} from "./types";
-import {DailyLogForm} from "./components/DailyLogForm";
-import {LogHistory} from "./components/LogHistory";
-import { WellbeingProfile } from "./components/WellbeingProfile";
-import Header from "./components/Header";
+import { useEffect, useState, useSyncExternalStore } from "react"
+import { supabase } from "./lib/supabase"
+import Header from "./components/Header"
+import { WellbeingProfile } from "./components/WellbeingProfile"
+import { DailyLogsPage } from "./components/DailyLogsPage"
+import { LoginForm } from "./components/LoginForm"
+import "./App.css"
 
-const emptyDailyLog: DailyLog = {
-  studyHours: "",
-  screenTimeMinutes: "",
-  activityName: "",
-  activityMinutes: "",
-};
+function subscribeToRoute(notify: () => void) {
+  window.addEventListener("hashchange", notify)
+  return () => window.removeEventListener("hashchange", notify)
+}
 
-/**
- * This function calculates experience points XP based on daily activities 
- * Study for 1 hours: 10 XP
- * Be active for at least 30 minutes: +20 XP
- * Keep screen time at or below 120 minutes: +15 XP
- * Later, these rules should be replaced with a more advanced algorithm.
- */
-function calculateXP(log: DailyLog): number {
-
-  // Family, work, education, religious community
-  // How many hours have you spent with family?
-  // How many hours at work? Should there be a limit after which more work is less XP?
-  // Happiness and Life Satisfaction, Physical and Mental Health, Meaning and Purpose, Character and Virtue
-
-  const studyHours = Number(log.studyHours);
-  const screenTimeMinutes = Number(log.screenTimeMinutes);
-  const activityMinutes = Number(log.activityMinutes);
-
-  let xp = 0;
-
-  if (studyHours >= 0 ){
-    xp = xp + studyHours * 10;
-  }
-
-  if (activityMinutes >= 30) {
-    xp += 20;
-  }
-
-  if (0 < screenTimeMinutes && screenTimeMinutes <= 120) {
-    xp += 15;
-  }
-
-  return xp;
+function isDailyLogsPage() {
+  return window.location.hash === "#/daily-logs"
 }
 
 export default function App() {
-  const [dailyLog, setDailyLog] = useState<DailyLog>(emptyDailyLog);
-  const [savedLog, setSavedLog] = useState<DailyLog | null>(null);
-
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-
-  const [logs, setLogs] = useState<SavedDailyLog[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const studyInputRef = useRef<HTMLInputElement>(null);
+  const [userId, setUserId] = useState<string | null | undefined>(undefined)
+  const showLogs = useSyncExternalStore(subscribeToRoute, isDailyLogsPage)
 
   useEffect(() => {
-    async function loadLogs() {
-        const { data, error } = await supabase
-        .from("daily_logs")
-        .select("*")
-        .order("created_at", {ascending: false });
-      
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserId(session?.user.id ?? null)
+    })
+    return () => subscription.unsubscribe()
+  }, [])
 
-      if (error) {
-        setLoadError(error.message);
-        return;
-      }
+  useEffect(() => {
+    document.title = (showLogs ? "Daily logs" : "Well-being profile") + " · My Life Index"
+    window.scrollTo(0, 0)
+  }, [showLogs])
 
-      setLogs(data ?? []);
+  if (userId === undefined) return <p role="status">Loading session...</p>
 
-    }
-
-    void loadLogs();
-
-  }, []);
-
-
-  function handleLogChange(event: ChangeEvent<HTMLInputElement>) {
-    const {name, value} = event.target;
-    
-    setDailyLog((dailyLog) => ({
-      ...dailyLog,
-      //studyHours: event.target.value,
-      //screenTimeMinutes: event.target.value,
-      [name]: value,
-    }));
-  }
-
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const xp = calculateXP(dailyLog);
-
-    setIsSaving(true);
-    setSaveError(null);
-
-    const{error} = await supabase.from("daily_logs").insert({
-      studyHours: Number(dailyLog.studyHours),
-      screenTimeMinutes: Number(dailyLog.screenTimeMinutes),
-      activityMinutes: Number(dailyLog.activityMinutes),
-      activityName: dailyLog.activityName,
-      xp
-    });
-
-    setIsSaving(false);
-
-    if (error) {
-      setSaveError(error.message);
-      return;
-    }
-
-    setSavedLog(dailyLog);
-    studyInputRef.current?.focus();
-  }
-
+  // Unmount the previous account's form and history on every account change.
   return (
-    <main>
-      <Header />
-
-      <h1>My Life Index</h1>
-      <p>Log your day and earn XP for positive habits.</p>
-
-      <WellbeingProfile />
-
-      <DailyLogForm
-        dailyLog={dailyLog}
-        isSaving={isSaving}
-        saveError={saveError}
-        studyInputRef={studyInputRef}
-        onLogChange={handleLogChange}
-        onSubmit={handleSubmit}
-      />
-
-
-      {savedLog != null && ( 
-        <section>
-          <h2>Saved log</h2>
-          <p>Study hours: {savedLog.studyHours || 0} hours</p>
-          <p>Screen time: {savedLog.screenTimeMinutes || 0} minutes</p>
-          <p>Activity name: {savedLog.activityName || ""} </p>
-          <p>Activity minutes: {savedLog.activityMinutes || 0 } </p>
-
-          <p>XP earned: {calculateXP(savedLog)}</p>
-          
-        </section>
-      )}
-
-      <LogHistory logs={logs} loadError={loadError}/>
-
-    </main>
+    <div key={userId ?? "guest"} className="life-index">
+      <Header signedIn={!!userId} showLogs={showLogs} />
+      <main>
+        {!showLogs ? (
+          <WellbeingProfile />
+        ) : userId ? (
+          <DailyLogsPage userId={userId} />
+        ) : (
+          <section className="daily-access" aria-labelledby="access-title">
+            <h1 id="access-title">Daily logs</h1>
+            <p>Sign in to add an activity and see your private log history.</p>
+            <LoginForm />
+            <a href="#/">Back to well-being profile</a>
+          </section>
+        )}
+      </main>
+    </div>
   )
-  
 }
