@@ -1,3 +1,5 @@
+/// <reference types="node" />
+// Vercel compiles this handler separately from the Vite project's Node config.
 // Same-origin Vercel function. Only Neon receives the session cookie.
 // No Postgres password, admin key, or service role is used here.
 const endpoints = {
