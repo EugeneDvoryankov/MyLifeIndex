@@ -1,8 +1,8 @@
 import { useState, type SubmitEvent } from "react"
 import { Plus } from "lucide-react"
-import { supabase } from "@/lib/supabase"
+import { call } from "@/lib/neon"
 
-export function DailyLogForm({ onSaved }: { onSaved: () => void }) {
+export function DailyLogForm({ userId, onSaved }: { userId: string; onSaved: () => void }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [earned, setEarned] = useState<number | null>(null)
@@ -19,23 +19,20 @@ export function DailyLogForm({ onSaved }: { onSaved: () => void }) {
     setError("")
     try {
       // The database supplies ownership, date and XP, and checks every input.
-      const { data, error } = await supabase.from("daily_logs").insert({
+      const data = await call("save", {
+        account: userId,
         activityName,
         activityMinutes: Number(values.get("activityMinutes")),
         studyHours: Number(values.get("studyHours")),
         screenTimeMinutes: Number(values.get("screenTimeMinutes")),
-      }).select("xp").single()
-
-      if (error) {
-        setError(error.code === "23514" ? "Check the name and times and try again."
-          : "Could not save your activity. Check your connection and sign-in status.")
-        return
-      }
+      })
       form.reset()
       setEarned(data.xp)
       onSaved()
-    } catch {
-      setError("Could not confirm your save. Check your history before trying again.")
+    } catch (issue) {
+      setError(issue instanceof Error && issue.message === "invalid_activity"
+        ? "Check the name and times and try again."
+        : "Could not confirm your save. Check your history before trying again.")
     } finally {
       setSaving(false)
     }

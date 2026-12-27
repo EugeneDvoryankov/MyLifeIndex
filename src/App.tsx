@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
-import { supabase } from "./lib/supabase"
+import { observeSession } from "./lib/neon"
 import Header from "./components/Header"
 import { WellbeingProfile } from "./components/WellbeingProfile"
 import { DailyLogsPage } from "./components/DailyLogsPage"
@@ -17,14 +17,13 @@ function isDailyLogsPage() {
 
 export default function App() {
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
+  const [unavailable, setUnavailable] = useState(false)
   const showLogs = useSyncExternalStore(subscribeToRoute, isDailyLogsPage)
 
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserId(session?.user.id ?? null)
-    })
-    return () => subscription.unsubscribe()
-  }, [])
+  useEffect(() => observeSession((id, failed) => {
+    setUserId(id)
+    setUnavailable(failed)
+  }), [])
 
   useEffect(() => {
     document.title = (showLogs ? "Daily logs" : "Well-being profile") + " · My Life Index"
@@ -32,6 +31,8 @@ export default function App() {
   }, [showLogs])
 
   if (userId === undefined) return <p role="status">Loading session...</p>
+  if (unavailable) return <p role="alert">Could not check your session.{" "}
+    <button onClick={() => window.location.reload()}>Try again</button></p>
 
   // Unmount the previous account's form and history on every account change.
   return (

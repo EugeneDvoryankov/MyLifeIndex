@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from "react"
-import { supabase } from "@/lib/supabase"
+import { call } from "@/lib/neon"
+import { VerifyEmail } from "./VerifyEmail"
 import { checkNewPassword, minPasswordLength } from "@/lib/signupSecurity"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,7 +26,7 @@ type SignupFormProps = React.ComponentProps<typeof Card> & {
 export function SignupForm({ onSignIn, ...props }: SignupFormProps) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
-  const [status, setStatus] = useState<"confirm" | "signed-in" | null>(null)
+  const [verifyEmail, setVerifyEmail] = useState("")
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,57 +47,20 @@ export function SignupForm({ onSignIn, ...props }: SignupFormProps) {
       const issue = await checkNewPassword(password)
       if (issue) return setError(issue)
 
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { full_name: fullName },
-          // Supabase only accepts configured callback URLs. Use its Site URL in production.
-          emailRedirectTo: import.meta.env.DEV ? "http://localhost:5173/" : undefined,
-        },
-      })
-
-      if (error) {
-        if (error.code === "user_already_exists" || error.code === "email_exists") {
-          form.reset()
-          setStatus("confirm")
-        } else if (error.code === "weak_password") {
-          setError("Choose a stronger password and try again.")
-        } else {
-          setError(error.status === 429 ? "Please wait before trying again."
-            : "Could not create an account. Check your details and try again.")
-        }
-        return
-      }
-
-      // The database trigger creates the profile even before email confirmation.
+      await call("register", { email, password, name: fullName })
       form.reset()
-      setStatus(data.session ? "signed-in" : "confirm")
-    } catch {
-      setError("Could not reach Supabase. Check your connection and try again.")
+      setVerifyEmail(email)
+    } catch (issue) {
+      setError(issue instanceof Error && issue.message === "rate_limit"
+        ? "Please wait before trying again."
+        : "Could not create an account. Check your details and try again.")
     } finally {
       setPending(false)
     }
   }
 
-  if (status) {
-    return (
-      <Card {...props}>
-        <CardHeader role="status">
-          <CardTitle>{status === "confirm" ? "Check your email" : "Account created"}</CardTitle>
-          <CardDescription>
-            {status === "confirm"
-              ? "If your address is eligible, you'll receive a confirmation link. Follow it to finish signing up."
-              : "You are signed in."}
-          </CardDescription>
-        </CardHeader>
-        {status === "confirm" && onSignIn && (
-          <CardContent>
-            <Button type="button" onClick={onSignIn}>Back to sign in</Button>
-          </CardContent>
-        )}
-      </Card>
-    )
+  if (verifyEmail) {
+    return <VerifyEmail email={verifyEmail} back={onSignIn ?? (() => setVerifyEmail(""))} />
   }
 
   return (

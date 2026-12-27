@@ -7,7 +7,7 @@ import MenuItem from "@mui/material/MenuItem"
 import Button from "@mui/material/Button"
 import Dialog from "@mui/material/Dialog"
 import { Menu as MenuIcon, ChartNoAxesCombined, CalendarDays } from "lucide-react"
-import { supabase } from "@/lib/supabase"
+import { call, accountChanged } from "@/lib/neon"
 import { LoginForm } from "./LoginForm"
 
 type HeaderProps = { signedIn: boolean; showLogs: boolean }
@@ -22,8 +22,8 @@ export default function Header({ signedIn, showLogs }: HeaderProps) {
     setPending(true)
     setError(false)
     try {
-      const { error } = await supabase.auth.signOut({ scope: "local" })
-      if (error) setError(true)
+      await call("logout")
+      await accountChanged()
     } catch {
       setError(true)
     } finally {

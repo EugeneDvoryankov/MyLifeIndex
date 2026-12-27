@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from "react"
 import { cn } from "cn"
-import { supabase } from "@/lib/supabase"
+import { accountChanged, call } from "@/lib/neon"
+import { VerifyEmail } from "./VerifyEmail"
 import { Button } from "@/components/ui/button"
 import { SignupForm } from "@/components/SignUpForm"
 import {
@@ -24,6 +25,7 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"div">) {
   const [signUpOpen, setSignUpOpen] = useState(false)
+  const [verifyEmail, setVerifyEmail] = useState("")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState("")
 
@@ -35,20 +37,25 @@ export function LoginForm({
     setPending(true)
     setError("")
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: String(values.get("email") ?? "").trim(),
+      const email = String(values.get("email") ?? "").trim()
+      const result = await call("login", {
+        email,
         password: String(values.get("password") ?? ""),
       })
-      if (error) setError(error.status === 429 ? "Please wait before trying again."
-        : "Could not sign in. Check your email, password and email confirmation.")
-    } catch {
-      setError("Could not sign in. Check your connection and try again.")
+      if (result.verify) return setVerifyEmail(email)
+      if (!await accountChanged(true)) setError("Could not restore your session. Enable cookies and try again.")
+    } catch (issue) {
+      const code = issue instanceof Error ? issue.message : ""
+      setError(code === "rate_limit" ? "Please wait before trying again."
+        : code === "auth_failed" ? "Could not sign in. Check your email and password."
+        : "Could not reach your account. Please try again.")
     } finally {
       setPending(false)
     }
   }
 
   // Keep a single form in the dialog so registration cannot also submit login.
+  if (verifyEmail) return <VerifyEmail email={verifyEmail} back={() => setVerifyEmail("")} />
   if (signUpOpen) {
     return <SignupForm onSignIn={() => setSignUpOpen(false)} />
   }

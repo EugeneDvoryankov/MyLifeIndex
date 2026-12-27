@@ -1,7 +1,7 @@
 export const minPasswordLength = 12
 
 // Pwned Passwords uses a five-character SHA-1 prefix for range lookups.
-// This digest is for this comparison only. Supabase Auth stores credentials.
+// This digest is for this comparison only. Neon Auth stores credentials.
 export async function checkNewPassword(password: string): Promise<string | null> {
   const bytes = new TextEncoder().encode(password)
   if (Array.from(password).length < minPasswordLength) return "Use at least 12 characters."
