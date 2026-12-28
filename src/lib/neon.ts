@@ -1,4 +1,5 @@
 import type { SavedDailyLog } from "../types"
+import type { Assessment } from "./wellbeingScores"
 
 type Operations = {
   session: { id: string | null }
@@ -9,6 +10,8 @@ type Operations = {
   logout: { ok: true }
   list: { logs: SavedDailyLog[]; hasNext: boolean }
   save: { xp: number }
+  assessmentHistory: { month: string; records: Assessment[]; hasNext: boolean }
+  saveAssessment: { record: Assessment }
 }
 
 const changes = typeof BroadcastChannel === "function" ? new BroadcastChannel("mli-account") : null

@@ -40,7 +40,7 @@ export default function App() {
       <Header signedIn={!!userId} showLogs={showLogs} />
       <main>
         {!showLogs ? (
-          <WellbeingProfile />
+          <WellbeingProfile userId={userId} />
         ) : userId ? (
           <DailyLogsPage userId={userId} />
         ) : (

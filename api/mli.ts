@@ -108,7 +108,8 @@ export async function POST(request: Request) {
       }
       return withSession(response({ verify: action === "register" }), result)
     }
-    if (action !== "session" && action !== "list" && action !== "save") return error("unknown_action")
+    if (action !== "session" && action !== "list" && action !== "save"
+      && action !== "assessmentHistory" && action !== "saveAssessment") return error("unknown_action")
     const signedOut = () => action === "session" ? response({ id: null }) : error("signed_out", 401)
     if (!cookie) return signedOut()
     const session = await auth("/get-session")
@@ -125,9 +126,9 @@ export async function POST(request: Request) {
     if (!jwt.ok) return error("service_unavailable", 502)
     const { token } = await jwt.json() as { token?: string }
     if (!token || typeof token !== "string") return error("service_unavailable", 502)
-    const query = (path: string, body?: object, prefer = "return=representation") =>
+    const query = (path: string, body?: object, prefer = "return=representation", method = body ? "POST" : "GET") =>
       fetch(target.data + path, {
-        method: body ? "POST" : "GET",
+        method,
         headers: {
           Authorization: "Bearer " + token,
           ...(body && { "Content-Type": "application/json", Prefer: prefer }),
@@ -141,6 +142,50 @@ export async function POST(request: Request) {
         "resolution=ignore-duplicates,return=minimal")
       if (!profile.ok) return error("profile_failed", 502)
       return withSession(response({ id: user.id }), session)
+    }
+    if (action === "assessmentHistory" || action === "saveAssessment") {
+      const month = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" }).slice(0, 7) + "-01"
+      const path = "/flourishing_assessments?"
+      const params = new URLSearchParams({ select: "month,answers,revision" })
+      if (action === "assessmentHistory") {
+        const { before } = input
+        if (before !== undefined) {
+          if (typeof before !== "string" || !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(before)) return error("invalid_month")
+          params.set("month", "lt." + before)
+        }
+        params.set("user_id", "eq." + user.id)
+        params.set("order", "month.desc")
+        params.set("limit", String(pageSize + 1))
+        const result = await query(path + params)
+        if (!result.ok) return error("read_failed", 502)
+        const rows = await result.json()
+        if (!Array.isArray(rows)) return error("read_failed", 502)
+        return withSession(response({ month, records: rows.slice(0, pageSize), hasNext: rows.length > pageSize }), session)
+      }
+
+      const { answers, revision } = input
+      if (input.month !== month) return error("month_changed", 409)
+      if (!Array.isArray(answers) || answers.length !== 12
+        || !answers.every(n => Number.isInteger(n) && n >= 0 && n <= 10)
+        || typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) {
+        return error("invalid_assessment")
+      }
+      // Revision zero means a new check-in. Never overwrite another tab's changes.
+      if (revision > 0) {
+        params.set("user_id", "eq." + user.id)
+        params.set("month", "eq." + month)
+        params.set("revision", "eq." + revision)
+      }
+      const saved = revision === 0 ? await query(path + params, { answers, month })
+        : await query(path + params, { answers, revision: revision + 1 }, "return=representation", "PATCH")
+      if (saved.status === 409) return error("assessment_changed", 409)
+      if (!saved.ok) return error("save_failed", 502)
+      const rows = await saved.json()
+      if (!Array.isArray(rows)) return error("save_failed", 502)
+      if (!rows.length) return error("assessment_changed", 409)
+      if (rows.length !== 1 || rows[0]?.month !== month || rows[0]?.revision !== revision + 1
+        || JSON.stringify(rows[0]?.answers) !== JSON.stringify(answers)) return error("save_failed", 502)
+      return withSession(response({ record: rows[0] }), session)
     }
     if (action === "list") {
       const page = input.page

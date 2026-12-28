@@ -5,7 +5,7 @@
   --profile-divider: #344058;
 
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.95fr);
   align-items: center;
   gap: 1.4rem clamp(1.15rem, 3vw, 2.25rem);
   margin: 1.75rem clamp(0.75rem, 3vw, 2rem);
@@ -29,6 +29,9 @@
 }
 
 .wellbeing-profile__example {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
   justify-self: start;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
@@ -48,7 +51,7 @@
 }
 
 .wellbeing-profile__average {
-  margin-block-start: 1.5rem;
+  margin-block-start: .55rem;
   padding-block-start: 1rem;
   border-block-start: 1px solid var(--profile-divider);
 }
@@ -77,6 +80,79 @@
 .wellbeing-profile__meter {
   background: var(--profile-divider);
 }
+
+.wellbeing-profile__average .wellbeing-profile__meter { margin-bottom: .6rem; }
+.wellbeing-profile [role=status] { color: var(--profile-accent); }
+.wellbeing-profile__summary { line-height: 1.45; }
+.wellbeing-profile__summary h1 { outline: none; }
+.profile-note { font-size: .82rem; margin-top: .9rem; }
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  background: none;
+  border: none;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--profile-text);
+  font: inherit;
+  font-weight: 550;
+  padding: .6rem .1rem;
+  margin-top: .25rem;
+}
+.profile-link:hover, .wellbeing-profile summary:hover { color: var(--profile-accent); }
+.wellbeing-profile summary { cursor: pointer; }
+.wellbeing-profile details p { margin: .55rem 0; max-width: 76ch; line-height: 1.55; }
+
+.monthly {
+  grid-column: 1 / -1;
+  padding-top: 1.3rem;
+  border-top: 1px solid var(--profile-divider);
+  color: var(--profile-muted);
+  font-size: .85rem;
+}
+.monthly__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-bottom: .6rem;
+}
+.monthly h2 { font-size: 1.35rem; font-weight: 650; color: var(--profile-text); margin: 0; }
+.monthly select {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: .55rem;
+  background: #111929;
+  color: var(--profile-text);
+  font: inherit;
+  border: 1px solid #536281;
+  border-radius: .6rem;
+}
+.monthly__list { display: grid; gap: .25rem; margin-top: 1rem; max-height: 18rem; overflow: auto; }
+.monthly__list button {
+  display: grid;
+  grid-template-columns: minmax(7.7rem, 9rem) minmax(2rem, 1fr) 2.25rem;
+  align-items: center;
+  gap: .6rem;
+  text-align: left;
+  padding: .75rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: .7rem;
+  cursor: pointer;
+  font: inherit;
+  color: var(--profile-text);
+}
+.monthly__list button[aria-pressed=true] { border-color: #41897e; background: #19313e; }
+.monthly__list button:hover { border-color: var(--profile-accent); }
+.monthly__list button:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.monthly__list strong { text-align: right; font-variant-numeric: tabular-nums; }
+.monthly__list .wellbeing-profile__meter, .monthly__list .wellbeing-profile__meter span { height: .55rem; }
+.monthly__list button[aria-pressed=false] .wellbeing-profile__meter span { background: #9fb6cf; }
 
 .wellbeing-profile__meter span {
   display: block;

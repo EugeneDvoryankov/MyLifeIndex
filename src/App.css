@@ -92,7 +92,7 @@
   text-decoration: none;
   cursor: pointer;
 }
-.wellbeing-profile__summary .activity-action { margin-top: 1.55rem; }
+.wellbeing-profile__summary .activity-action { margin-top: 1.25rem; padding-inline: .55rem; }
 .activity-action:hover { background: #a4f5e1; }
 .activity-action:disabled { opacity: .7; cursor: wait; }
 .activity-form [role] { margin-top: .9rem; font-size: .88rem; }
